@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Speed Test</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      background: #0B2B26;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.05) 100%);
+      transform: rotate(45deg);
+      animation: gleam 6s infinite linear;
+      pointer-events: none;
+    }
+
+    @keyframes gleam {
+      0% { transform: rotate(45deg) translate(-100%, -100%); }
+      100% { transform: rotate(45deg) translate(100%, 100%); }
+    }
+
+    canvas {
+      position: fixed;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      z-index: -1;
+    }
+
+    .container {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(12px);
+      padding: 40px 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 700px;
+      text-align: center;
+      position: relative;
+      color: #fff;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #fff;
+    }
+    
+    .select-wrapper {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 20px;
+    }
+
+    .select-wrapper::after {
+        content: '▼';
+        font-size: 14px;
+        color: #fff;
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    select {
+      padding: 10px 30px 10px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 16px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      cursor: pointer;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    select:hover {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+    
+    select option {
+        background-color: #173f4e;
+        color: #fff;
+    }
+
+    #sentence {
+      font-size: 20px;
+      margin-bottom: 25px;
+      line-height: 1.5;
+      min-height: 80px;
+    }
+
+    #inputBox {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    #inputBox::placeholder { color: rgba(255,255,255,0.7); }
+
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+
+    #resetBtn, #nextBtn {
+      padding: 10px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.3);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      margin: 0 5px;
+    }
+
+    #resetBtn:hover, #nextBtn:hover {
+      background: rgba(255,255,255,0.5);
+    }
+    
+    #nextBtn:disabled {
+        background: rgba(255,255,255,0.1);
+        cursor: not-allowed;
+    }
+
+    .correct { color: #00ffae; }
+    .wrong { color: #ff4d6d; }
+
+    .leaderboard {
+      text-align: left;
+      margin-top: 20px;
+      font-size: 16px;
+      color: #fff;
+    }
+
+    .leaderboard h3 {
+      margin-bottom: 8px;
+    }
+
+    .leaderboard ol {
+      padding-left: 20px;
+      margin: 0;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      opacity: 0.8;
+      animation: fall 1.5s forwards;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(400px) rotate(360deg); opacity: 0; }
+    }
+
+    @media (max-width: 600px){
+      #sentence { font-size: 18px; }
+      #inputBox { font-size: 16px; }
+      .stats { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="container">
+    <h1>Typing Speed Test</h1>
+    <div class="select-wrapper">
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+
+    <p id="sentence"></p>
+    <input type="text" id="inputBox" placeholder="Start typing here..." autofocus>
+
+    <div class="stats">
+      <div>Time: <span id="time">0.0</span>s</div>
+      <div>WPM: <span id="wpm">0</span></div>
+      <div>Accuracy: <span id="accuracy">100</span>%</div>
+    </div>
+
+    <div>
+        <button id="resetBtn">Reset</button>
+        <button id="nextBtn" disabled>Next</button>
+    </div>
+
+    <div class="leaderboard">
+      <h3>Leaderboard (WPM)</h3>
+      <ol id="leaderboardList"></ol>
+    </div>
+  </div>
+
+  <script>
+    const sentences = {
+      easy: [
+        "The quick brown fox jumps over the lazy dog.",
+        "Typing fast improves your productivity.",
+        "Web development is fun and creative.",
+        "Practice makes perfect in typing and coding.",
+        "Learning JavaScript opens many opportunities.",
+        "Good code is readable and elegant.",
+        "Code is like humor. When you have to explain it, it's bad.",
+        "Programming is the art of algorithm design and the craft of computer programming.",
+        "Simplicity is the soul of efficiency.",
+        "The best way to predict the future is to create it.",
+        "Clean code is not about the rules, it's about the mindset.",
+        "First, solve the problem. Then, write the code.",
+        "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+        "Talk is cheap. Show me the code.",
+        "The only way to learn a new programming language is by writing programs in it."
+      ],
+      medium: [
+        "JavaScript can make web pages interactive and dynamic.",
+        "Front-end developers combine logic with design to build apps.",
+        "Efficiency in coding comes from practice and discipline.",
+        "A well-structured codebase is easier to maintain and debug.",
+        "Asynchronous functions require understanding promises and callbacks.",
+        "Responsive design ensures applications work on all devices.",
+        "A user interface is like a joke. If you have to explain it, it’s not that good.",
+        "Code is not just what you see. It's also what's not there.",
+        "The function of a good program is to work and be clear to read.",
+        "Don't comment bad code, rewrite it.",
+        "Software and cathedrals are much the same. First, we build them, then we pray.",
+        "We are like archers who must always aim for a moving target.",
+        "A successful program is a happy program.",
+        "The best thing about a boolean is that even if you are wrong, you are only off by a bit.",
+        "The biggest mistake is to assume a solution is permanent."
+      ],
+      hard: [
+        "Understanding closures and scopes is crucial in advanced JavaScript.",
+        "Optimization of algorithms improves performance in web apps.",
+        "Building scalable applications requires planning and foresight.",
+        "Accessibility should always be considered in modern web development.",
+        "Debugging complex code requires patience and analytical thinking.",
+        "Leveraging frameworks accelerates development without sacrificing quality.",
+        "The computer programmer is a creator of universes for which he alone is the lawgiver.",
+        "One man’s constant is another man’s variable.",
+        "In theory, there is no difference between theory and practice. In practice, there is.",
+        "A good programmer is someone who always looks both ways before crossing a one-way street.",
+        "Code is like a recipe. You must have all the ingredients and instructions to make the dish work.",
+        "Programming is the art of putting yourself on the spot.",
+        "The problem with programmers is that you can never tell what they're doing until it's too late.",
+        "Good programs are designed for human consumption.",
+        "The only way to know if a program is good is to use it."
+      ]
+    };
+
+    const sentenceEl = document.getElementById("sentence");
+    const inputBox = document.getElementById("inputBox");
+    const timeEl = document.getElementById("time");
+    const wpmEl = document.getElementById("wpm");
+    const accuracyEl = document.getElementById("accuracy");
+    const resetBtn = document.getElementById("resetBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const difficultySelect = document.getElementById("difficulty");
+    const leaderboardList = document.getElementById("leaderboardList");
+
+    let startTime, timerInterval;
+    let currentSentence = "";
+    let finished = false;
+    let sentenceIndex = 0;
+
+    function pickRandomSentence() {
+      const diff = difficultySelect.value;
+      const list = sentences[diff];
+      currentSentence = list[sentenceIndex % list.length];
+      sentenceEl.textContent = currentSentence;
+      inputBox.value = "";
+      inputBox.focus();
+    }
+
+    function startTimer() {
+      startTime = new Date();
+      timerInterval = setInterval(updateTime, 100);
+    }
+
+    function updateTime() {
+      const elapsed = ((new Date() - startTime) / 1000).toFixed(1);
+      timeEl.textContent = elapsed;
+    }
+
+    function stopTimer() { clearInterval(timerInterval); }
+
+    function calculateWPM(timeSec, typedWords) {
+      if (timeSec === 0) return 0;
+      return Math.round((typedWords / timeSec) * 60);
+    }
+
+    function calculateAccuracy(typed, actual) {
+      if (actual.length === 0) return 0;
+      let correctChars = 0;
+      for (let i = 0; i < typed.length; i++) {
+        if (typed[i] === actual[i]) correctChars++;
+      }
+      return Math.round((correctChars / actual.length) * 100);
+    }
+
+    function updateLeaderboard(wpm) {
+      let scores = JSON.parse(localStorage.getItem('leaderboard')) || [];
+      scores.push(wpm);
+      scores = scores.sort((a, b) => b - a).slice(0, 5);
+      localStorage.setItem('leaderboard', JSON.stringify(scores));
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const scores = JSON.parse(localStorage.getItem('leaderboard')) || [];
+      leaderboardList.innerHTML = scores.map(score => `<li>${score} WPM</li>`).join('');
+    }
+
+    function resetTest() {
+      sentenceIndex = 0;
+      pickRandomSentence();
+      inputBox.value = "";
+      finished = false;
+      stopTimer();
+      startTime = null;
+      timeEl.textContent = "0.0";
+      wpmEl.textContent = "0";
+      accuracyEl.textContent = "100";
+      nextBtn.disabled = true;
+    }
+    
+    function nextSentence() {
+        sentenceIndex++;
+        pickRandomSentence();
+        inputBox.value = "";
+        finished = false;
+        stopTimer();
+        startTime = null;
+        timeEl.textContent = "0.0";
+        wpmEl.textContent = "0";
+        accuracyEl.textContent = "100";
+        nextBtn.disabled = true;
+    }
+
+    function confetti() {
+      for (let i = 0; i < 60; i++) {
+        const c = document.createElement('div');
+        c.classList.add('confetti-piece');
+        c.style.left = Math.random() * 90 + '%';
+        c.style.backgroundColor = `hsl(${Math.random() * 160 + 160},70%,70%)`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 1500);
+      }
+    }
+
+    inputBox.addEventListener('input', () => {
+      if (!startTime) startTimer();
+      const typed = inputBox.value;
+
+      let displayHTML = '';
+      for (let i = 0; i < currentSentence.length; i++) {
+        if (i < typed.length) {
+          displayHTML += typed[i] === currentSentence[i] ? `<span class="correct">${currentSentence[i]}</span>` : `<span class="wrong">${currentSentence[i]}</span>`;
+        } else displayHTML += currentSentence[i];
+      }
+      sentenceEl.innerHTML = displayHTML;
+
+      const elapsedSec = ((new Date() - startTime) / 1000) || 1;
+      const wordsTyped = typed.trim().split(/\s+/).filter(word => word.length > 0).length;
+      wpmEl.textContent = calculateWPM(elapsedSec, wordsTyped);
+      accuracyEl.textContent = calculateAccuracy(typed, currentSentence);
+
+      if (typed === currentSentence && !finished) {
+        finished = true;
+        stopTimer();
+        confetti();
+        updateLeaderboard(calculateWPM(elapsedSec, wordsTyped));
+        nextBtn.disabled = false;
+      }
+    });
+
+    resetBtn.addEventListener('click', resetTest);
+    difficultySelect.addEventListener('change', resetTest);
+    nextBtn.addEventListener('click', nextSentence);
+
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    const particleCount = 100;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function initParticles() {
+      particles = [];
+      for(let i=0;i<particleCount;i++){
+        particles.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*canvas.height,
+          r: Math.random()*3+1,
+          dx: (Math.random()-0.5)*0.5,
+          dy: (Math.random()-0.5)*0.5,
+          color: `hsla(${Math.random()*160+160}, 70%, 70%, 0.7)` 
+        });
+      }
+    }
+
+    function drawParticles(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      particles.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle=p.color;
+        ctx.fill();
+        p.x += p.dx;
+        p.y += p.dy;
+        if(p.x<0||p.x>canvas.width) p.dx*=-1;
+        if(p.y<0||p.y>canvas.height) p.dy*=-1;
+      });
+      requestAnimationFrame(drawParticles);
+    }
+
+    initParticles();
+    drawParticles();
+
+    renderLeaderboard();
+    resetTest();
+  </script>
+
+</body>
+</html>
